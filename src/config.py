@@ -1,3 +1,4 @@
+"""All settings in one place, so you never hunt through code to change them."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,6 +22,6 @@ CATEGORICAL = [
 ]
 FEATURES = NUMERIC + CATEGORICAL
 
-MIN_AUC = 0.80
-CONTACT_FRACTION = 0.20
-DRIFT_LIMIT = 0.20
+MIN_AUC = 0.80          # a model weaker than this is never used
+CONTACT_FRACTION = 0.20 # retention team can call the riskiest 20%
+DRIFT_LIMIT = 0.20      # PSI above this means the data has changed a lot

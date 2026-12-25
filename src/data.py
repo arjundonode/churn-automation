@@ -1,3 +1,4 @@
+"""Step 1-3: load the data, check it, clean it."""
 import logging
 import urllib.request
 import zlib
@@ -10,6 +11,7 @@ log = logging.getLogger("pipeline")
 
 
 def load_raw(path=config.RAW_FILE):
+    """Read the CSV. Download it first if we don't have it."""
     if not path.exists() and path == config.RAW_FILE:
         log.info("Downloading data...")
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -18,6 +20,7 @@ def load_raw(path=config.RAW_FILE):
 
 
 def validate(df, need_target=True):
+    """Stop the pipeline early if the data is broken."""
     required = [config.ID_COL] + config.FEATURES + ([config.TARGET] if need_target else [])
     missing = [c for c in required if c not in df.columns]
     if missing:
@@ -33,10 +36,11 @@ def validate(df, need_target=True):
 
 
 def clean(df):
+    """Fix data types. TotalCharges is text in the raw file, with some blanks."""
     df = df.copy()
     for col in config.NUMERIC:
         df[col] = pd.to_numeric(df[col], errors="coerce")
-    # new customers have a blank TotalCharges
+    # Blank TotalCharges belongs to brand-new customers who haven't paid yet
     df.loc[df["tenure"] == 0, "TotalCharges"] = 0
     if config.TARGET in df.columns:
         df[config.TARGET] = (df[config.TARGET] == "Yes").astype(int)
@@ -44,6 +48,10 @@ def clean(df):
 
 
 def split(df):
-    # same customer ID always goes to the same set
+    """Put about 20% of customers in the test set, decided by their ID.
+
+    A given customer is ALWAYS in the same set, even after new data arrives,
+    so old and new models are compared fairly.
+    """
     is_test = df[config.ID_COL].map(lambda i: zlib.crc32(str(i).encode()) % 100 < 20)
     return df[~is_test], df[is_test]
